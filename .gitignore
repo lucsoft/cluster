@@ -5,3 +5,7 @@ cfapikey.txt
 .pkl-lsp
 .out
 .decrypted~*
+.decrypted*
+*.decrypted*
+# Plaintext of the sealed component; only Sealed.pkl.sops is tracked.
+personal-cluster/components/Sealed.pkl

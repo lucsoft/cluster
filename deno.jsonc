@@ -13,6 +13,10 @@
     // anywhere in the pipe leaves the tracked directory untouched rather than holding cluster PKI
     // in the clear.
     "autoscaler-config": "mkdir -p .out && topf --topfconfig talos/topf.yaml render -o .out/topf-render && sops decrypt talos/secrets.yaml > .out/secrets.yaml && pkl eval tools/autoscaler-config/main.pkl | sops encrypt --input-type yaml --output-type yaml --gcp-kms projects/idyllic-pottery-414714/locations/global/keyRings/sops/cryptoKeys/sops-key --encrypted-suffix Data /dev/stdin > .out/cluster-autoscaler-config.sops.yaml && rm -r .out/secrets.yaml .out/topf-render && mv .out/cluster-autoscaler-config.sops.yaml personal-cluster/secrets/cluster-autoscaler-config.sops.yaml",
-    "mc-router-scaler": "deno run -A tools/mc-router-scaler/main.ts"
+    "mc-router-scaler": "deno run -A tools/mc-router-scaler/main.ts",
+    // The sealed component is a whole Pkl module encrypted as a sops binary blob; the pkl Argo plugin
+    // decrypts it before `pkl eval`. Edit the gitignored plaintext, then seal it again.
+    "unseal": "sops decrypt --input-type binary --output-type binary personal-cluster/components/Sealed.pkl.sops > personal-cluster/components/Sealed.pkl",
+    "seal": "mkdir -p .out && sops encrypt --input-type binary --output-type binary --gcp-kms projects/idyllic-pottery-414714/locations/global/keyRings/sops/cryptoKeys/sops-key personal-cluster/components/Sealed.pkl > .out/Sealed.pkl.sops && mv .out/Sealed.pkl.sops personal-cluster/components/Sealed.pkl.sops"
   }
 }

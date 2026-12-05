@@ -1,0 +1,23 @@
+/// Sealed component: the whole Pkl module is encrypted (components/Sealed.pkl.sops) and only
+/// the pkl Argo plugin can read it, with the GCP KMS key mounted from apps/ArgoCD.pkl.
+/// Every resource sets its own namespace, so the destination one is just a fallback.
+///
+/// Edit with `deno task unseal`, change the gitignored components/Sealed.pkl, `deno task seal`.
+amends "@ArgoCD/App.pkl"
+
+name = "sealed"
+namespace = "default"
+
+source {
+  repoURL = "https://github.com/lucsoft/cluster"
+  targetRevision = "main"
+  path = "personal-cluster"
+  plugin {
+    parameters {
+      new {
+        name = "path"
+        string = "components/Sealed.pkl.sops"
+      }
+    }
+  }
+}

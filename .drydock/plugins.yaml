@@ -12,7 +12,7 @@ bootstrap:
 plugins:
   pkl:
     engine: container
-    image: ghcr.io/lucsoft/argo-pkl-plugin:0.32.1
+    image: ghcr.io/lucsoft/argo-pkl-plugin:0.32.1-sops
     allowMutableImageTag: true
     network: default
     configManagementPlugin:

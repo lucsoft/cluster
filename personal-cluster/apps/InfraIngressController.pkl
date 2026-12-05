@@ -30,6 +30,9 @@ source {
         "--entrypoints.web.http.redirections.entrypoint.to=websecure"
         "--entrypoints.web.http.redirections.entrypoint.scheme=https"
         "--entrypoints.web.http.redirections.entrypoint.priority=1"
+        // Traefik v3 cuts every request body after 60s, which kills long-lived gRPC streams and
+        // WebSocket tunnels behind websecure (the sealed component relies on both).
+        "--entrypoints.websecure.transport.respondingTimeouts.readTimeout=0s"
       }
       providers {
         kubernetesCRD {

@@ -8,8 +8,21 @@ spec:
     args: ["project", "resolve", "--cache-dir", "/tmp/pkl-cache"]
   generate:
     command: [sh, -c]
+    # A `*.sops` path is a whole Pkl module sealed as a sops binary blob: decrypt it next to the
+    # original (so relative imports still resolve), evaluate, and drop the plaintext again.
     args:
-      - exec pkl eval --cache-dir /tmp/pkl-cache $PARAM_PKL_MODULES_0 $PARAM_PATH
+      - |
+        case "$PARAM_PATH" in
+          *.sops)
+            plain="${PARAM_PATH%.sops}"
+            sops decrypt --input-type binary --output-type binary "$PARAM_PATH" > "$plain" || { rm -f "$plain"; exit 1; }
+            pkl eval --cache-dir /tmp/pkl-cache "$plain"
+            rc=$?
+            rm -f "$plain"
+            exit $rc
+            ;;
+        esac
+        exec pkl eval --cache-dir /tmp/pkl-cache $PARAM_PKL_MODULES_0 $PARAM_PATH
   discover:
     fileName: "PklProject"
   parameters:

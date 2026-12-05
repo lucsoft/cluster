@@ -6,50 +6,80 @@ name = "argo"
 namespace = "argocd"
 autoSync = false
 
-source {
-  repoURL = "https://argoproj.github.io/argo-helm"
-  chart = "argo-cd"
-  targetRevision = "\(Values.chartVersion)"
-  helm {
-    releaseName = "argocd"
-    valuesObject = new Values {
-      redis {
-        serviceAccount {
-          create = true
-        }
-      }
-      repoServer {
-        volumes {
-          new {
-            name = "pkl-temp"
-            emptyDir {}
+sources {
+  new {
+    repoURL = "https://argoproj.github.io/argo-helm"
+    chart = "argo-cd"
+    targetRevision = "\(Values.chartVersion)"
+    helm {
+      releaseName = "argocd"
+      valuesObject = new Values {
+        redis {
+          serviceAccount {
+            create = true
           }
         }
-        extraContainers {
-          new {
-            name = "pkl"
-            image = "ghcr.io/lucsoft/argo-pkl-plugin:0.32.1"
-            securityContext {
-              runAsNonRoot = true
-              runAsUser = 999
+        repoServer {
+          volumes {
+            new {
+              name = "pkl-temp"
+              emptyDir {}
             }
-            volumeMounts {
-              new {
-                mountPath = "/var/run/argocd"
-                name = "var-files"
-              }
-              new {
-                mountPath = "/home/argocd/cmp-server/plugins"
-                name = "plugins"
-              }
-              new {
-                mountPath = "/tmp"
-                name = "pkl-temp"
+            // GCP KMS key for sealed `*.pkl.sops` components; sealed in
+            // secrets/argocd-sops-gcp-creds.sops.yaml, applied by the second source below.
+            new {
+              name = "sops-gcp-creds"
+              secret {
+                secretName = "sops-gcp-creds"
               }
             }
           }
+          extraContainers {
+            new {
+              name = "pkl"
+              // `-sops`: the plugin image that also decrypts sealed components (pkl-argo-plugin/).
+              image = "ghcr.io/lucsoft/argo-pkl-plugin:0.32.1-sops"
+              env {
+                new {
+                  name = "GOOGLE_APPLICATION_CREDENTIALS"
+                  value = "/var/run/secrets/sops-gcp/key.json"
+                }
+              }
+              securityContext {
+                runAsNonRoot = true
+                runAsUser = 999
+              }
+              volumeMounts {
+                new {
+                  mountPath = "/var/run/argocd"
+                  name = "var-files"
+                }
+                new {
+                  mountPath = "/home/argocd/cmp-server/plugins"
+                  name = "plugins"
+                }
+                new {
+                  mountPath = "/tmp"
+                  name = "pkl-temp"
+                }
+                new {
+                  mountPath = "/var/run/secrets/sops-gcp"
+                  name = "sops-gcp-creds"
+                  readOnly = true
+                }
+              }
+            }
+          }
         }
-      }
-    }.toDynamic()
+      }.toDynamic()
+    }
+  }
+  new {
+    repoURL = "https://github.com/lucsoft/cluster"
+    targetRevision = "main"
+    path = "personal-cluster/secrets"
+    directory {
+      include = "argocd-sops-gcp-creds.sops.yaml"
+    }
   }
 }
